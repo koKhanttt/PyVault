@@ -11,6 +11,7 @@ from pyvault.downloader.download_manager import DownloadManagerError
 from pyvault.downloader.repository_service import RepositoryDownloadService
 from pyvault.downloader.requirements import load_requirements
 from pyvault.repository.lockfile import LockFileError
+from pyvault.repository.lockfile_verifier import LockFileVerifier
 
 
 def get_version() -> str:
@@ -123,6 +124,11 @@ def create_parser() -> argparse.ArgumentParser:
         default="repository",
         dest="repository_path",
         help="Repository directory (default: repository)",
+    )
+    verify_parser.add_argument(
+        "--lock",
+        action="store_true",
+        help="Verify wheel files against pyvault.lock",
     )
 
     # repo download
@@ -295,7 +301,45 @@ def run_command(args: argparse.Namespace) -> int:
         print_packages(packages)
         return 0
 
+    
     if args.repo_command == "verify":
+
+        # Verify against lock file.
+        if args.lock:
+            if args.filename:
+                raise ValueError(
+                    "Cannot specify a filename when using --lock."
+                )
+
+            verifier = LockFileVerifier(
+                repository_path=args.repository_path,
+            )
+
+            results = verifier.verify()
+
+            print("Lock file: pyvault.lock\n")
+
+            failed_count = 0
+
+            for result in results:
+                if result.passed:
+                    print(f"OK: {result.filename}")
+                else:
+                    print(
+                        f"FAILED: {result.filename} "
+                        f"- {result.message}"
+                    )
+                    failed_count += 1
+
+            print(
+                f"\nVerification completed: "
+                f"{len(results) - failed_count} passed, "
+                f"{failed_count} failed."
+            )
+
+            return 1 if failed_count else 0
+
+        # Existing single-wheel verification.
         if args.filename:
             is_valid = manager.verify_package(args.filename)
 
@@ -306,6 +350,7 @@ def run_command(args: argparse.Namespace) -> int:
             print(f"FAILED: {args.filename}")
             return 1
 
+        # Existing repository-wide verification.
         results = manager.verify_all()
 
         if not results:
