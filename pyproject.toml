@@ -8,9 +8,12 @@ version = "0.1.0"
 description = "Cross-platform Offline Python Package Manager"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 authors = [
     { name = "Kuron Lab" }
+]
+dependencies = [
+    "packaging>=24.0"
 ]
 
 [project.scripts]
