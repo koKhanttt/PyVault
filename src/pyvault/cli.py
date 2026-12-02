@@ -12,6 +12,7 @@ from pyvault.downloader.repository_service import RepositoryDownloadService
 from pyvault.downloader.requirements import load_requirements
 from pyvault.repository.lockfile import LockFileError
 from pyvault.repository.lockfile_verifier import LockFileVerifier
+from pyvault.installer.installer import Installer, InstallerError
 
 
 def get_version() -> str:
@@ -39,6 +40,26 @@ def create_parser() -> argparse.ArgumentParser:
     subparsers.add_parser(
         "info",
         help="Show PyVault information",
+    )
+
+        # Install packages from a lock file
+    install_parser = subparsers.add_parser(
+        "install",
+        help="Install packages from an offline repository",
+    )
+
+    install_parser.add_argument(
+        "--lock",
+        action="store_true",
+        required=True,
+        help="Install packages defined in pyvault.lock",
+    )
+
+    install_parser.add_argument(
+        "--path",
+        default="repository",
+        dest="repository_path",
+        help="Repository directory (default: repository)",
     )
 
     # Repository commands
@@ -262,12 +283,29 @@ def run_download_command(args: argparse.Namespace) -> int:
 
     return 0
 
+def run_install_command(args: argparse.Namespace) -> int:
+    installer = Installer(
+        repository_path=args.repository_path,
+    )
+
+    print("Starting offline installation...")
+    print(f"Repository: {args.repository_path}")
+    print()
+
+    count = installer.install()
+
+    print(f"Installed packages: {count}")
+
+    return 0
 
 def run_command(args: argparse.Namespace) -> int:
     if args.command == "info":
         print("PyVault - Offline Python Package Manager")
         print(f"Version: {get_version()}")
         return 0
+
+    if args.command == "install":
+        return run_install_command(args)
 
     if args.command != "repo":
         return 0
@@ -391,6 +429,7 @@ def main(argv: list[str] | None = None) -> int:
         RepositoryError,
         ManifestError,
         LockFileError,
+        InstallerError,
         DownloadError,
         DownloadManagerError,
         TargetError,

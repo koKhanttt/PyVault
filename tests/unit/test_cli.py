@@ -1,3 +1,6 @@
+import hashlib
+
+from pyvault.repository.lockfile import LockFile
 from pyvault.cli import main
 
 
@@ -136,3 +139,62 @@ def test_cli_repository_verify_modified_wheel(tmp_path, capsys):
 
     assert result == 1
     assert "FAILED:" in captured.out
+
+def create_lock_repository(repository_path):
+    wheels_path = repository_path / "wheels"
+    wheels_path.mkdir(parents=True, exist_ok=True)
+
+    content = b"fake wheel content"
+    filename = "example-1.0-py3-none-any.whl"
+
+    wheel_path = wheels_path / filename
+    wheel_path.write_bytes(content)
+
+    lock = LockFile(str(repository_path / "pyvault.lock"))
+
+    lock.create(
+        target={
+            "os": "windows",
+            "architecture": "x86_64",
+            "python_version": "3.12",
+            "implementation": "cp",
+        },
+        packages=[
+            {
+                "name": "example",
+                "version": "1.0",
+                "filename": filename,
+                "sha256": hashlib.sha256(content).hexdigest(),
+            }
+        ],
+    )
+
+
+def test_cli_install_requires_lock():
+    import pytest
+
+    with pytest.raises(SystemExit) as exc_info:
+        main([
+            "install",
+            "--path",
+            "repository",
+        ])
+
+    assert exc_info.value.code == 2
+
+
+def test_cli_install_rejects_wrong_target(tmp_path, capsys):
+    repository_path = tmp_path / "repository"
+    create_lock_repository(repository_path)
+
+    result = main([
+        "install",
+        "--lock",
+        "--path",
+        str(repository_path),
+    ])
+
+    captured = capsys.readouterr()
+
+    assert result == 1
+    assert "does not match" in captured.out
