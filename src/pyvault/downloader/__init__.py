@@ -16,6 +16,11 @@ from pyvault.downloader.download_manager import (
     DownloadResult,
 )
 
+from pyvault.downloader.repository_service import (
+    RepositoryDownloadService,
+    RepositoryDownloadResult,
+)
+
 
 __all__ = [
     "DownloadError",
@@ -26,4 +31,6 @@ __all__ = [
     "DownloadManager",
     "DownloadManagerError",
     "DownloadResult",
+    "RepositoryDownloadService",
+    "RepositoryDownloadResult",
 ]
