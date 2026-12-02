@@ -112,3 +112,34 @@ def test_download_is_idempotent(service, target):
 def test_download_rejects_empty_packages(service, target):
     with pytest.raises(ValueError):
         service.download_and_register([], target)
+
+def test_download_creates_lock_file(service, target):
+    result = service.download_and_register(
+        ["numpy==2.2.6"],
+        target,
+        create_lock=True,
+    )
+
+    assert result.lock_path is not None
+    assert result.lock_path.exists()
+
+    from pyvault.repository.lockfile import LockFile
+
+    lock = LockFile(str(result.lock_path)).load()
+
+    assert lock.data["target"]["os"] == "windows"
+    assert len(lock.data["packages"]) == 1
+    assert lock.data["packages"][0]["name"] == "numpy"
+
+
+def test_download_without_lock_does_not_create_lock_file(
+    service,
+    target,
+):
+    result = service.download_and_register(
+        ["numpy==2.2.6"],
+        target,
+    )
+
+    assert result.lock_path is None
+    assert not (service.repository_path / "pyvault.lock").exists()

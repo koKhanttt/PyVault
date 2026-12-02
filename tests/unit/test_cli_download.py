@@ -32,7 +32,6 @@ def test_download_command_parser():
     assert args.python_version == "3.12"
     assert args.repository_path == "repository"
 
-
 def test_download_command_uses_repository_service(monkeypatch, tmp_path):
     captured = {}
 
@@ -40,9 +39,15 @@ def test_download_command_uses_repository_service(monkeypatch, tmp_path):
         def __init__(self, repository_path):
             captured["repository_path"] = repository_path
 
-        def download_and_register(self, packages, target):
+        def download_and_register(
+            self,
+            packages,
+            target,
+            create_lock=False,
+        ):
             captured["packages"] = packages
             captured["target"] = target
+            captured["create_lock"] = create_lock
 
             return SimpleNamespace(
                 count=2,
@@ -56,6 +61,7 @@ def test_download_command_uses_repository_service(monkeypatch, tmp_path):
                     "numpy-2.2.6-cp312-cp312-win_amd64.whl": "a" * 64,
                     "pandas-2.2.3-cp312-cp312-win_amd64.whl": "b" * 64,
                 },
+                lock_path=None,
             )
 
     monkeypatch.setattr(
@@ -88,6 +94,7 @@ def test_download_command_uses_repository_service(monkeypatch, tmp_path):
     assert captured["target"].os == "windows"
     assert captured["target"].architecture == "x86_64"
     assert captured["target"].python_version == "3.12"
+    assert captured["target"].os == "windows"
 
 
 def test_download_command_rejects_invalid_target():

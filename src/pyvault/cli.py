@@ -10,6 +10,7 @@ from pyvault.downloader.downloader import DownloadError
 from pyvault.downloader.download_manager import DownloadManagerError
 from pyvault.downloader.repository_service import RepositoryDownloadService
 from pyvault.downloader.requirements import load_requirements
+from pyvault.repository.lockfile import LockFileError
 
 
 def get_version() -> str:
@@ -167,6 +168,11 @@ def create_parser() -> argparse.ArgumentParser:
         dest="repository_path",
         help="Repository directory (default: repository)",
     )
+    download_parser.add_argument(
+        "--lock",
+        action="store_true",
+        help="Generate pyvault.lock after downloading",
+    )
 
     return parser
 
@@ -229,7 +235,11 @@ def run_download_command(args: argparse.Namespace) -> int:
     result = service.download_and_register(
         packages=packages,
         target=target,
+        create_lock=args.lock,
     )
+
+    if result.lock_path:
+        print(f"Lock file: {result.lock_path}")
 
     print("Download completed successfully.")
     print(f"Downloaded wheels: {result.count}")
@@ -335,6 +345,7 @@ def main(argv: list[str] | None = None) -> int:
     except (
         RepositoryError,
         ManifestError,
+        LockFileError,
         DownloadError,
         DownloadManagerError,
         TargetError,

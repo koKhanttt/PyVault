@@ -1,6 +1,7 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+from dataclasses import asdict
 
 from pyvault.downloader.download_manager import (
     DownloadManager,
@@ -8,6 +9,8 @@ from pyvault.downloader.download_manager import (
 )
 from pyvault.downloader.targets import DownloadTarget
 from pyvault.repository.manager import RepositoryManager
+from pyvault.repository.wheel_parser import parse_wheel
+from pyvault.repository.lockfile import LockFile
 
 
 @dataclass(frozen=True)
@@ -15,6 +18,7 @@ class RepositoryDownloadResult:
     download_result: DownloadResult
     registered_count: int
     repository_path: Path
+    lock_path: Path | None = None
 
     @property
     def count(self) -> int:
@@ -54,6 +58,7 @@ class RepositoryDownloadService:
         self,
         packages: list[str],
         target: DownloadTarget,
+        create_lock: bool = False,
     ) -> RepositoryDownloadResult:
 
         if not packages:
@@ -61,23 +66,19 @@ class RepositoryDownloadService:
 
         self.wheels_path.mkdir(parents=True, exist_ok=True)
 
-        # Record existing package filenames.
         existing_filenames = {
             package["filename"]
             for package in self.repository_manager.list_packages()
         }
 
-        # Download compatible wheels into repository/wheels.
         download_result = self.download_manager.download(
             packages=packages,
             target=target,
             destination=str(self.wheels_path),
         )
 
-        # Register downloaded wheels in manifest.json.
         self.repository_manager.register_wheels()
 
-        # Calculate how many packages were newly registered.
         registered_packages = self.repository_manager.list_packages()
 
         new_filenames = {
@@ -85,8 +86,32 @@ class RepositoryDownloadService:
             for package in registered_packages
         } - existing_filenames
 
+        lock_path = None
+
+        if create_lock:
+            lock_packages = []
+
+            for wheel in download_result.wheels:
+                metadata = parse_wheel(wheel.name)
+
+                lock_packages.append({
+                    "name": metadata["name"],
+                    "version": metadata["version"],
+                    "filename": wheel.name,
+                    "sha256": download_result.checksums[wheel.name],
+                })
+
+            lock_path = self.repository_path / "pyvault.lock"
+
+            LockFile(str(lock_path)).create(
+                target=asdict(target),
+                packages=lock_packages,
+                requirements=packages,
+            )
+
         return RepositoryDownloadResult(
             download_result=download_result,
             registered_count=len(new_filenames),
             repository_path=self.repository_path,
+            lock_path=lock_path,
         )
