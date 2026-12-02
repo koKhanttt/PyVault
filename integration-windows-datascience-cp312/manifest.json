@@ -1,0 +1,64 @@
+{
+    "schema_version": "1.0",
+    "created_at": "2026-12-02T14:41:17.147012+00:00",
+    "updated_at": "2026-12-02T14:46:19.964332+00:00",
+    "packages": [
+        {
+            "name": "numpy",
+            "version": "2.2.6",
+            "filename": "numpy-2.2.6-cp312-cp312-win_amd64.whl",
+            "path": "wheels/numpy-2.2.6-cp312-cp312-win_amd64.whl",
+            "sha256": "c1f9540be57940698ed329904db803cf7a402f3fc200bfe599334c9bd84a40b2",
+            "build": null,
+            "tags": [
+                "cp312-cp312-win_amd64"
+            ]
+        },
+        {
+            "name": "tzdata",
+            "version": "2026.6",
+            "filename": "tzdata-2026.6-py2.py3-none-any.whl",
+            "path": "wheels/tzdata-2026.6-py2.py3-none-any.whl",
+            "sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+            "build": null,
+            "tags": [
+                "py2-none-any",
+                "py3-none-any"
+            ]
+        },
+        {
+            "name": "python-dateutil",
+            "version": "4.0.0",
+            "filename": "python_dateutil-4.0.0-py3-none-any.whl",
+            "path": "wheels/python_dateutil-4.0.0-py3-none-any.whl",
+            "sha256": "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c",
+            "build": null,
+            "tags": [
+                "py3-none-any"
+            ]
+        },
+        {
+            "name": "pytz",
+            "version": "2026.6",
+            "filename": "pytz-2026.6-py2.py3-none-any.whl",
+            "path": "wheels/pytz-2026.6-py2.py3-none-any.whl",
+            "sha256": "7fed3fee8fd6bd4a2b7b75a8d56021d0624127bf69bd5691f115db929ac570b3",
+            "build": null,
+            "tags": [
+                "py2-none-any",
+                "py3-none-any"
+            ]
+        },
+        {
+            "name": "pandas",
+            "version": "2.2.3",
+            "filename": "pandas-2.2.3-cp312-cp312-win_amd64.whl",
+            "path": "wheels/pandas-2.2.3-cp312-cp312-win_amd64.whl",
+            "sha256": "59ef3764d0fe818125a5097d2ae867ca3fa64df032331b7e0917cf5d7bf66b13",
+            "build": null,
+            "tags": [
+                "cp312-cp312-win_amd64"
+            ]
+        }
+    ]
+}

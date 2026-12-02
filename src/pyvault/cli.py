@@ -9,6 +9,7 @@ from pyvault.downloader.targets import DownloadTarget, TargetError
 from pyvault.downloader.downloader import DownloadError
 from pyvault.downloader.download_manager import DownloadManagerError
 from pyvault.downloader.repository_service import RepositoryDownloadService
+from pyvault.downloader.requirements import load_requirements
 
 
 def get_version() -> str:
@@ -130,8 +131,14 @@ def create_parser() -> argparse.ArgumentParser:
     )
     download_parser.add_argument(
         "packages",
-        nargs="+",
+        nargs="*",
         help="Package specifications, e.g. numpy==2.2.6",
+    )
+
+    download_parser.add_argument(
+        "--requirements",
+        dest="requirements_file",
+        help="Path to a requirements file",
     )
     download_parser.add_argument(
         "--os",
@@ -183,6 +190,21 @@ def print_packages(packages: list[dict]) -> None:
 
 
 def run_download_command(args: argparse.Namespace) -> int:
+    packages = list(args.packages)
+
+    # Load packages from requirements file.
+    if args.requirements_file:
+        file_packages = load_requirements(args.requirements_file)
+        packages.extend(file_packages)
+
+    # Remove duplicates while preserving order.
+    packages = list(dict.fromkeys(packages))
+
+    if not packages:
+        raise ValueError(
+            "Provide package specifications or a requirements file."
+        )
+
     target = DownloadTarget.create(
         os_name=args.target_os,
         architecture=args.architecture,
@@ -197,11 +219,15 @@ def run_download_command(args: argparse.Namespace) -> int:
     print(f"Target OS: {target.os}")
     print(f"Architecture: {target.architecture}")
     print(f"Python: {target.python_version}")
-    print(f"Packages requested: {len(args.packages)}")
+    print(f"Packages requested: {len(packages)}")
+
+    if args.requirements_file:
+        print(f"Requirements file: {args.requirements_file}")
+
     print()
 
     result = service.download_and_register(
-        packages=args.packages,
+        packages=packages,
         target=target,
     )
 

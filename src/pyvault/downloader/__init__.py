@@ -21,6 +21,11 @@ from pyvault.downloader.repository_service import (
     RepositoryDownloadResult,
 )
 
+from pyvault.downloader.requirements import (
+    load_requirements,
+    RequirementsFileError,
+)
+
 
 __all__ = [
     "DownloadError",
