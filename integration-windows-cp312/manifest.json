@@ -1,0 +1,18 @@
+{
+    "schema_version": "1.0",
+    "created_at": "2026-12-02T14:16:29.783517+00:00",
+    "updated_at": "2026-12-02T14:23:05.827315+00:00",
+    "packages": [
+        {
+            "name": "numpy",
+            "version": "2.2.6",
+            "filename": "numpy-2.2.6-cp312-cp312-win_amd64.whl",
+            "path": "wheels/numpy-2.2.6-cp312-cp312-win_amd64.whl",
+            "sha256": "c1f9540be57940698ed329904db803cf7a402f3fc200bfe599334c9bd84a40b2",
+            "build": null,
+            "tags": [
+                "cp312-cp312-win_amd64"
+            ]
+        }
+    ]
+}

@@ -1,8 +1,14 @@
+
 import argparse
 from importlib.metadata import PackageNotFoundError, version
 
 from pyvault.repository.manager import RepositoryManager, RepositoryError
 from pyvault.repository.manifest import ManifestError
+
+from pyvault.downloader.targets import DownloadTarget, TargetError
+from pyvault.downloader.downloader import DownloadError
+from pyvault.downloader.download_manager import DownloadManagerError
+from pyvault.downloader.repository_service import RepositoryDownloadService
 
 
 def get_version() -> str:
@@ -117,6 +123,44 @@ def create_parser() -> argparse.ArgumentParser:
         help="Repository directory (default: repository)",
     )
 
+    # repo download
+    download_parser = repo_subparsers.add_parser(
+        "download",
+        help="Download packages for a target platform",
+    )
+    download_parser.add_argument(
+        "packages",
+        nargs="+",
+        help="Package specifications, e.g. numpy==2.2.6",
+    )
+    download_parser.add_argument(
+        "--os",
+        required=True,
+        dest="target_os",
+        choices=["windows", "macos"],
+        help="Target operating system",
+    )
+    download_parser.add_argument(
+        "--arch",
+        required=True,
+        dest="architecture",
+        choices=["x86_64", "x86", "arm64"],
+        help="Target architecture",
+    )
+    download_parser.add_argument(
+        "--python",
+        required=True,
+        dest="python_version",
+        choices=["3.12", "3.13", "3.14"],
+        help="Target Python version",
+    )
+    download_parser.add_argument(
+        "--path",
+        default="repository",
+        dest="repository_path",
+        help="Repository directory (default: repository)",
+    )
+
     return parser
 
 
@@ -138,6 +182,45 @@ def print_packages(packages: list[dict]) -> None:
     print(f"\nTotal: {len(packages)} package(s)")
 
 
+def run_download_command(args: argparse.Namespace) -> int:
+    target = DownloadTarget.create(
+        os_name=args.target_os,
+        architecture=args.architecture,
+        python_version=args.python_version,
+    )
+
+    service = RepositoryDownloadService(
+        repository_path=args.repository_path,
+    )
+
+    print("Starting package download...")
+    print(f"Target OS: {target.os}")
+    print(f"Architecture: {target.architecture}")
+    print(f"Python: {target.python_version}")
+    print(f"Packages requested: {len(args.packages)}")
+    print()
+
+    result = service.download_and_register(
+        packages=args.packages,
+        target=target,
+    )
+
+    print("Download completed successfully.")
+    print(f"Downloaded wheels: {result.count}")
+    print(f"Newly registered packages: {result.registered_count}")
+    print(f"Repository: {result.repository_path}")
+
+    print("\nDownloaded files:")
+    for wheel in result.wheels:
+        print(f"  - {wheel.name}")
+
+    print("\nSHA256 checksums:")
+    for filename, checksum in result.checksums.items():
+        print(f"  {filename}: {checksum}")
+
+    return 0
+
+
 def run_command(args: argparse.Namespace) -> int:
     if args.command == "info":
         print("PyVault - Offline Python Package Manager")
@@ -146,6 +229,9 @@ def run_command(args: argparse.Namespace) -> int:
 
     if args.command != "repo":
         return 0
+
+    if args.repo_command == "download":
+        return run_download_command(args)
 
     manager = RepositoryManager(args.repository_path)
 
@@ -220,7 +306,15 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         return run_command(args)
-    except (RepositoryError, ManifestError, OSError) as error:
+    except (
+        RepositoryError,
+        ManifestError,
+        DownloadError,
+        DownloadManagerError,
+        TargetError,
+        ValueError,
+        OSError,
+    ) as error:
         print(f"Error: {error}")
         return 1
 
